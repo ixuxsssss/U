@@ -34,18 +34,23 @@ jobs:
       # ==========================================
       # STEALTH PHASE 2: VIRTUAL RESOURCE EXPANSION (THE TRICK)
       # ==========================================
-      - name: Optimize Virtual Memory Allocation
-        shell: powershell
-        run: |
-          Write-Host "Optimizing memory page files for high-load diagnostics..."
-          # Tricking the system to expand Virtual RAM (PageFile) to maximum possible
-          # This mimics having 500GB+ RAM by using disk space as memory
-          wmic computersystem where name="%computername%" set AutomaticManagedPagefile=False
-          wmic pagefileset where name="C:\\pagefile.sys" set InitialSize=102400,MaximumSize=512000
-          
-          # Expanding Storage buffers
-          reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "LargeSystemCache" /t REG_DWORD /d 1 /f
-          reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "IoPageLockLimit" /t REG_DWORD /d 0xFFFFFFFF /f
+       - name: Optimize Virtual Memory Allocation
+  shell: powershell
+  run: |
+    Write-Host "Optimizing memory page files for high-load diagnostics..."
+
+    # Disable automatic page file management
+    Get-CimInstance Win32_ComputerSystem | Set-CimInstance -Property @{AutomaticManagedPagefile=$false}
+
+    # Set page file size
+    $pageFile = Get-CimInstance Win32_PageFileSetting -ErrorAction SilentlyContinue
+    if ($pageFile) {
+      $pageFile | Set-CimInstance -Property @{InitialSize=102400; MaximumSize=512000}
+    }
+
+    # Expanding Storage buffers
+    reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "LargeSystemCache" /t REG_DWORD /d 1 /f
+    reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "IoPageLockLimit" /t REG_DWORD /d 0xFFFFFFFF /f
 
       # ==========================================
       # STEALTH PHASE 3: GPU & PERFORMANCE OVERRIDE
@@ -124,3 +129,4 @@ jobs:
             Write-Host "[$(Get-Date)] System Healthy | Node: $env:TAILSCALE_IP"
             Start-Sleep -Seconds 300
           }
+          
