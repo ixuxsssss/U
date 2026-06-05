@@ -1,3 +1,10 @@
+name: ...
+
+on:
+  workflow_dispatch:
+
+jobs:
+
 name: Enterprise-System-Diagnostic-Tool-v4
 
 on:
